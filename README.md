@@ -47,6 +47,21 @@ Nodes — each agent is one node; it reads state, runs its logic, writes back fi
 Edges — define order: fan-out to agents in parallel, then fan-in to an aggregator.
 Aggregator — merges findings, computes an overall score, builds the final summary.
 
+
+## Key Libraries Used
+LangGraph - Orchestrates parallel agents + aggregation results from each agent.
+LangChain - Powers LLM reasoning inside each specialist agent
+
+## LLM setup (optional)
+
+The security agent uses LangChain + OpenAI when credentials are configured.
+Without an API key, it falls back to rule-based checks.
+
+```bash
+cp .env.example .env
+# add your OPENAI_API_KEY to .env
+```
+
 ## Project Run
 uv sync
 uv run uvicorn app.main:app --reload

@@ -1,13 +1,57 @@
+from langchain_core.runnables import Runnable
+
 from app.agents.scoring import score_from_findings
 from app.models.design_review import (
     DesignFinding,
     DesignReviewRequest,
     DesignReviewResponse,
 )
+from app.models.security_review import SecurityReviewLLMOutput
+from app.prompts.security_review import SECURITY_REVIEW_PROMPT
+from app.services.llm import get_chat_model
 
 
 class SecurityAgent:
+    def __init__(self) -> None:
+        self._llm_chain = self._build_llm_chain()
+
+    def _build_llm_chain(self) -> Runnable | None:
+        chat_model = get_chat_model()
+        if chat_model is None:
+            return None
+
+        structured_model = chat_model.with_structured_output(SecurityReviewLLMOutput)
+        return SECURITY_REVIEW_PROMPT | structured_model
+
     def review(self, request: DesignReviewRequest) -> DesignReviewResponse:
+        if self._llm_chain is not None:
+            try:
+                return self._llm_review(request)
+            except Exception:
+                return self._rule_based_review(request)
+
+        return self._rule_based_review(request)
+
+    def _llm_review(self, request: DesignReviewRequest) -> DesignReviewResponse:
+        result: SecurityReviewLLMOutput = self._llm_chain.invoke(
+            {
+                "diagram_text": request.diagram_text,
+                "context": request.context or "No additional context provided.",
+            }
+        )
+
+        findings = result.findings
+        score = score_from_findings(findings)
+
+        return DesignReviewResponse(
+            agent="security-agent",
+            score=score,
+            summary=f"LLM security review: {result.summary}",
+            findings=findings,
+            recommendations=[finding.recommendation for finding in findings],
+        )
+
+    def _rule_based_review(self, request: DesignReviewRequest) -> DesignReviewResponse:
         findings: list[DesignFinding] = []
         diagram = request.diagram_text.lower()
         context = (request.context or "").lower()
@@ -52,7 +96,7 @@ class SecurityAgent:
         return DesignReviewResponse(
             agent="security-agent",
             score=score,
-            summary=f"Security review found {len(findings)} issue(s).",
+            summary=f"Rule-based security review found {len(findings)} issue(s).",
             findings=findings,
             recommendations=[finding.recommendation for finding in findings],
         )

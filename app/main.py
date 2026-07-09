@@ -1,3 +1,5 @@
+import app.config  # noqa: F401 — load .env before agents initialize LLM clients
+
 from fastapi import FastAPI
 from app.api.routes.design_review import router as design_review_router
 
