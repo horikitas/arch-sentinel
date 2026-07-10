@@ -1,13 +1,70 @@
+import logging
+
+from langchain_core.runnables import Runnable
+
 from app.agents.scoring import score_from_findings
 from app.models.design_review import (
     DesignFinding,
     DesignReviewRequest,
     DesignReviewResponse,
 )
+from app.models.resiliency_agent_review import ResiliencyAgentLLMOutput
+from app.prompts.resiliency_review import RESILIENCY_REVIEW_PROMPT
+from app.services.llm import get_chat_model
+
+logger = logging.getLogger(__name__)
 
 
 class ResiliencyAgent:
+    def __init__(self) -> None:
+        self._llm_chain = self._build_llm_chain()
+
+    def _build_llm_chain(self) -> Runnable | None:
+        chat_model = get_chat_model()
+        if chat_model is None:
+            return None
+
+        structured_model = chat_model.with_structured_output(ResiliencyAgentLLMOutput)
+        return RESILIENCY_REVIEW_PROMPT | structured_model
+
     def review(self, request: DesignReviewRequest) -> DesignReviewResponse:
+        if self._llm_chain is not None:
+            try:
+                logger.info("resiliency-agent: calling LLM")
+                return self._llm_review(request)
+            except Exception:
+                logger.exception(
+                    "resiliency-agent: LLM call failed, falling back to rule-based review"
+                )
+                return self._rule_based_review(request)
+
+        logger.info("resiliency-agent: LLM unavailable, using rule-based review")
+        return self._rule_based_review(request)
+
+    def _llm_review(self, request: DesignReviewRequest) -> DesignReviewResponse:
+        result: ResiliencyAgentLLMOutput = self._llm_chain.invoke(
+            {
+                "diagram_text": request.diagram_text,
+                "context": request.context or "No additional context provided.",
+            }
+        )
+
+        findings = result.findings
+        score = score_from_findings(findings)
+        logger.info(
+            "resiliency-agent: LLM review completed with %s finding(s)",
+            len(findings),
+        )
+
+        return DesignReviewResponse(
+            agent="resiliency-agent",
+            score=score,
+            summary=f"LLM resiliency review: {result.summary}",
+            findings=findings,
+            recommendations=[finding.recommendation for finding in findings],
+        )
+
+    def _rule_based_review(self, request: DesignReviewRequest) -> DesignReviewResponse:
         findings: list[DesignFinding] = []
         diagram = request.diagram_text.lower()
 
@@ -55,11 +112,15 @@ class ResiliencyAgent:
             )
 
         score = score_from_findings(findings)
+        logger.info(
+            "resiliency-agent: rule-based review completed with %s finding(s)",
+            len(findings),
+        )
 
         return DesignReviewResponse(
             agent="resiliency-agent",
             score=score,
-            summary=f"Resiliency review found {len(findings)} issue(s).",
+            summary=f"Rule-based resiliency review found {len(findings)} issue(s).",
             findings=findings,
             recommendations=[finding.recommendation for finding in findings],
         )

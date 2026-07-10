@@ -1,3 +1,5 @@
+import logging
+
 from langchain_core.runnables import Runnable
 
 from app.agents.scoring import score_from_findings
@@ -9,6 +11,8 @@ from app.models.design_review import (
 from app.models.security_review import SecurityReviewLLMOutput
 from app.prompts.security_review import SECURITY_REVIEW_PROMPT
 from app.services.llm import get_chat_model
+
+logger = logging.getLogger(__name__)
 
 
 class SecurityAgent:
@@ -26,10 +30,15 @@ class SecurityAgent:
     def review(self, request: DesignReviewRequest) -> DesignReviewResponse:
         if self._llm_chain is not None:
             try:
+                logger.info("security-agent: calling LLM")
                 return self._llm_review(request)
             except Exception:
+                logger.exception(
+                    "security-agent: LLM call failed, falling back to rule-based review"
+                )
                 return self._rule_based_review(request)
 
+        logger.info("security-agent: LLM unavailable, using rule-based review")
         return self._rule_based_review(request)
 
     def _llm_review(self, request: DesignReviewRequest) -> DesignReviewResponse:
@@ -42,6 +51,9 @@ class SecurityAgent:
 
         findings = result.findings
         score = score_from_findings(findings)
+        logger.info(
+            "security-agent: LLM review completed with %s finding(s)", len(findings)
+        )
 
         return DesignReviewResponse(
             agent="security-agent",
@@ -92,6 +104,10 @@ class SecurityAgent:
             )
 
         score = score_from_findings(findings)
+        logger.info(
+            "security-agent: rule-based review completed with %s finding(s)",
+            len(findings),
+        )
 
         return DesignReviewResponse(
             agent="security-agent",
