@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-router = APIRouter(prefix="/api/v1", tags=["Arch Sentinel"])
+router = APIRouter(tags=["Arch Sentinel"])
 
 
 @router.get("/")

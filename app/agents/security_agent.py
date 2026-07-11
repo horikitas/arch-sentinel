@@ -65,7 +65,7 @@ class SecurityAgent:
 
     def _rule_based_review(self, request: DesignReviewRequest) -> DesignReviewResponse:
         findings: list[DesignFinding] = []
-        diagram = request.diagram_text.lower()
+        diagram = (request.diagram_text or "").lower()
         context = (request.context or "").lower()
         text = f"{diagram} {context}"
 

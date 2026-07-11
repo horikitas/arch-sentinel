@@ -66,7 +66,7 @@ class ResiliencyAgent:
 
     def _rule_based_review(self, request: DesignReviewRequest) -> DesignReviewResponse:
         findings: list[DesignFinding] = []
-        diagram = request.diagram_text.lower()
+        diagram = (request.diagram_text or "").lower()
 
         resilience_keywords = (
             "circuit breaker",

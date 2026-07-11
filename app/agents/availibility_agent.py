@@ -66,7 +66,7 @@ class AvailabilityAgent:
 
     def _rule_based_review(self, request: DesignReviewRequest) -> DesignReviewResponse:
         findings: list[DesignFinding] = []
-        diagram = request.diagram_text.lower()
+        diagram = (request.diagram_text or "").lower()
 
         lb_keywords = ("load balancer", "load-balancer", "alb", "nlb", "elb")
         if not any(keyword in diagram for keyword in lb_keywords):

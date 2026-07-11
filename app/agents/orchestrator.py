@@ -14,6 +14,7 @@ from app.models.design_review import (
     DesignReviewRequest,
     DesignReviewResponse,
 )
+from app.models.validation import PreparedReviewInput
 
 AGENTS_BY_DEPTH: dict[str, list[str]] = {
     "basic": ["design", "security"],
@@ -42,6 +43,8 @@ class ReviewState(TypedDict):
     agents_to_run: list[str]
     agent_results: Annotated[dict[str, DesignReviewResponse], _merge_agent_results]
     final_response: ArchitectureReviewResponse | None
+    image_parsed: bool
+    validation: object | None
 
 
 def _fan_out_agents(state: ReviewState) -> list[Send]:
@@ -90,6 +93,8 @@ def _aggregate_results(state: ReviewState) -> dict:
         recommendations=recommendations,
         agent_results=agent_results,
         agents_run=agents_run,
+        validation=state.get("validation"),
+        image_parsed=bool(state.get("image_parsed")),
     )
 
     return {"final_response": final_response}
@@ -115,7 +120,11 @@ _review_graph = _build_review_graph()
 
 
 class ReviewOrchestrator:
-    def review(self, request: DesignReviewRequest) -> ArchitectureReviewResponse:
+    def review(
+        self,
+        request: DesignReviewRequest,
+        prepared: PreparedReviewInput | None = None,
+    ) -> ArchitectureReviewResponse:
         agents_to_run = AGENTS_BY_DEPTH[request.review_depth]
         result = _review_graph.invoke(
             {
@@ -123,6 +132,8 @@ class ReviewOrchestrator:
                 "agents_to_run": agents_to_run,
                 "agent_results": {},
                 "final_response": None,
+                "image_parsed": bool(prepared.image_parsed) if prepared else False,
+                "validation": prepared.validation if prepared else None,
             }
         )
         final_response = result["final_response"]

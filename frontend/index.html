@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Arch Sentinel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="brand">
+        <p class="brand-mark">Arch Sentinel</p>
+        <p class="brand-sub">
+          Upload a diagram or paste architecture text, choose a review, and run
+          the multi-agent analysis.
+        </p>
+      </header>
+
+      <main class="layout">
+        <form id="review-form" class="panel" novalidate>
+          <label class="field">
+            <span>Architecture diagram text</span>
+            <textarea
+              id="diagram-text"
+              name="diagram_text"
+              rows="8"
+              placeholder="Client -> API Gateway -> Order Service -> PostgreSQL"
+            ></textarea>
+          </label>
+
+          <label class="field">
+            <span>Additional context</span>
+            <textarea
+              id="context"
+              name="context"
+              rows="3"
+              placeholder="Public e-commerce checkout API, peak traffic during sales"
+            ></textarea>
+          </label>
+
+          <div class="field">
+            <span>Diagram image (optional)</span>
+            <label class="upload">
+              <input
+                id="diagram-image"
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+              />
+              <span id="upload-label">Choose an image or drop it here</span>
+            </label>
+            <div id="image-preview" class="image-preview hidden"></div>
+          </div>
+
+          <div class="row">
+            <label class="field">
+              <span>Review type</span>
+              <select id="review-type" name="review_type">
+                <option value="full">Full architecture review</option>
+                <option value="design">Design only</option>
+                <option value="security">Security only</option>
+                <option value="cost">Cost only</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Review depth</span>
+              <select id="review-depth" name="review_depth">
+                <option value="basic">Basic</option>
+                <option value="standard" selected>Standard</option>
+                <option value="deep">Deep</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="check">
+            <input id="use-llm-validator" type="checkbox" />
+            <span>Use optional LLM diagram validator</span>
+          </label>
+
+          <div class="actions">
+            <button type="submit" id="submit-btn">Run review</button>
+            <button type="button" id="clear-btn" class="ghost">Clear</button>
+          </div>
+        </form>
+
+        <section class="panel results" aria-live="polite">
+          <div class="results-header">
+            <h2>Results</h2>
+            <p id="status" class="status">Waiting for a review.</p>
+          </div>
+          <div id="results-body" class="results-body">
+            <p class="empty">
+              Submit a diagram to see scores, findings, and recommendations.
+            </p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>

@@ -65,7 +65,7 @@ class CostAgent:
 
     def _rule_based_review(self, request: DesignReviewRequest) -> DesignReviewResponse:
         findings: list[DesignFinding] = []
-        diagram = request.diagram_text.lower()
+        diagram = (request.diagram_text or "").lower()
 
         if diagram.count("database") > 1:
             findings.append(
